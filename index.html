@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Holiday Countdown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary:      #FFD700;
+      --secondary:    #FFA500;
+      --glow:         rgba(255,215,0,0.65);
+      --unit-bg:      rgba(255,215,0,0.08);
+      --dd-bg:        #111111;
+      --dd-text:      #FFD700;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      min-height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(135deg,#080808 0%,#1c1400 40%,#080808 100%);
+      transition: background 0.8s ease;
+    }
+
+    /* ── Canvas ── */
+    #canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ── */
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      opacity: 1;
+      transition: opacity 0.4s ease;
+    }
+    .page-wrapper.fading { opacity: 0; }
+
+    .container {
+      text-align: center;
+      width: 100%;
+      max-width: 920px;
+    }
+
+    /* ── Header ── */
+    .holiday-emoji {
+      display: block;
+      font-size: clamp(3rem, 9vw, 5.5rem);
+      line-height: 1;
+      margin-bottom: 6px;
+      animation: float 3.5s ease-in-out infinite;
+      filter: drop-shadow(0 0 18px var(--glow));
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+
+    .holiday-name {
+      font-size: clamp(1.7rem, 5.5vw, 3.6rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      text-shadow: 0 0 45px var(--glow), 0 2px 6px rgba(0,0,0,0.6);
+      margin-bottom: 6px;
+    }
+
+    .holiday-date {
+      font-size: clamp(0.75rem, 2vw, 0.95rem);
+      font-weight: 300;
+      color: var(--secondary);
+      letter-spacing: 0.1em;
+      opacity: 0.85;
+      margin-bottom: 32px;
+    }
+
+    /* ── Countdown ── */
+    .countdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: clamp(4px, 2vw, 14px);
+      margin-bottom: 40px;
+    }
+
+    .cd-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--unit-bg);
+      border: 2px solid var(--primary);
+      border-radius: 16px;
+      padding: clamp(10px,2.5vw,22px) clamp(8px,3vw,28px);
+      min-width: clamp(65px,17vw,128px);
+      backdrop-filter: blur(10px);
+      animation: pulse-glow 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse-glow {
+      0%,100% { box-shadow: 0 0 14px var(--glow), inset 0 0 16px rgba(255,255,255,0.03); }
+      50%      { box-shadow: 0 0 36px var(--glow), 0 0 60px var(--glow), inset 0 0 18px rgba(255,255,255,0.07); }
+    }
+
+    .cd-num {
+      font-size: clamp(2rem, 7.5vw, 4.8rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--primary);
+      text-shadow: 0 0 24px var(--glow);
+    }
+    .cd-label {
+      font-size: clamp(0.5rem, 1.4vw, 0.72rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--secondary);
+      margin-top: 5px;
+    }
+
+    .cd-sep {
+      font-size: clamp(1.8rem, 6vw, 4rem);
+      font-weight: 900;
+      color: var(--primary);
+      align-self: flex-start;
+      margin-top: clamp(8px, 1.8vw, 18px);
+      animation: blink-sep 1s step-end infinite;
+    }
+    @keyframes blink-sep {
+      0%,100% { opacity: 0.65; }
+      50%      { opacity: 0.12; }
+    }
+
+    /* ── Celebration ── */
+    .celebration {
+      margin-bottom: 40px;
+      padding: 20px;
+    }
+    .celebration-text {
+      font-size: clamp(1.6rem, 5vw, 3.4rem);
+      font-weight: 900;
+      line-height: 1.45;
+      color: var(--primary);
+      text-shadow: 0 0 40px var(--glow);
+      animation: cel-pulse 1.3s ease-in-out infinite alternate;
+    }
+    @keyframes cel-pulse {
+      from { transform: scale(1);    text-shadow: 0 0 35px var(--glow); }
+      to   { transform: scale(1.04); text-shadow: 0 0 80px var(--glow), 0 0 130px var(--glow); }
+    }
+
+    /* ── Dropdown ── */
+    .select-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .select-wrap::after {
+      content: '▼';
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--primary);
+      font-size: 0.7rem;
+      pointer-events: none;
+      transition: color 0.3s;
+    }
+
+    .holiday-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--dd-bg);
+      color: var(--dd-text);
+      border: 2px solid var(--primary);
+      border-radius: 50px;
+      padding: 13px 48px 13px 24px;
+      font-family: 'Poppins', sans-serif;
+      font-size: clamp(0.82rem, 2vw, 1rem);
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      min-width: 230px;
+      box-shadow: 0 0 22px var(--glow);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .holiday-select:hover,
+    .holiday-select:focus { box-shadow: 0 0 40px var(--glow); }
+
+    /* ── Mobile tweaks ── */
+    @media (max-width: 460px) {
+      .countdown-row { gap: 3px; }
+      .cd-unit { border-radius: 10px; }
+      .cd-sep { margin-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="page-wrapper" id="pageWrapper">
+    <div class="container">
+      <!-- Header -->
+      <span class="holiday-emoji" id="emoji"></span>
+      <h1 class="holiday-name" id="holidayName"></h1>
+      <p class="holiday-date" id="holidayDate"></p>
+
+      <!-- Countdown -->
+      <div id="countdownDisplay">
+        <div class="countdown-row">
+          <div class="cd-unit"><span class="cd-num" id="days">00</span><span class="cd-label">Days</span></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span class="cd-num" id="hours">00</span><span class="cd-label">Hours</span></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span class="cd-num" id="minutes">00</span><span class="cd-label">Minutes</span></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span class="cd-num" id="seconds">00</span><span class="cd-label">Seconds</span></div>
+        </div>
+      </div>
+
+      <!-- Celebration (shown on the holiday itself) -->
+      <div class="celebration" id="celebrationDisplay" style="display:none">
+        <div class="celebration-text" id="celebrationText"></div>
+      </div>
+
+      <!-- Selector -->
+      <div class="select-wrap">
+        <select class="holiday-select" id="holidaySelect"></select>
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+/* =========================================================
+   DATE HELPERS
+   ========================================================= */
+
+function getEasterDate(yr) {
+  // Anonymous Gregorian algorithm (Meeus/Jones/Butcher)
+  const a = yr % 19;
+  const b = Math.floor(yr / 100);
+  const c = yr % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19*a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2*e + 2*i - h - k) % 7;
+  const m = Math.floor((a + 11*h + 22*l) / 451);
+  const month = Math.floor((h + l - 7*m + 114) / 31);
+  const day   = ((h + l - 7*m + 114) % 31) + 1;
+  return new Date(yr, month - 1, day);
+}
+
+function getThanksgiving(yr) {
+  // 4th Thursday of November
+  const nov1 = new Date(yr, 10, 1);
+  const daysToThur = (4 - nov1.getDay() + 7) % 7;
+  return new Date(yr, 10, 1 + daysToThur + 21);
+}
+
+/* =========================================================
+   HOLIDAYS
+   ========================================================= */
+
+const HOLIDAYS = [
+  {
+    id: 'newyear', name: "New Year's Day", emoji: '🎆',
+    getDate: yr => new Date(yr, 0, 1),
+    celebrate: "🎆 Happy New Year! 🥂\nWelcome to the new year!",
+    colors: {
+      bg: 'linear-gradient(135deg,#060606 0%,#1c1400 45%,#060606 100%)',
+      primary:'#FFD700', secondary:'#FFA500', glow:'rgba(255,215,0,0.65)',
+      unitBg:'rgba(255,215,0,0.08)', ddBg:'#1a1200', ddText:'#FFD700'
+    },
+    anim: 'confetti'
+  },
+  {
+    id: 'valentine', name: "Valentine's Day", emoji: '❤️',
+    getDate: yr => new Date(yr, 1, 14),
+    celebrate: "❤️ Happy Valentine's Day! 💕\nSpread love today!",
+    colors: {
+      bg: 'linear-gradient(135deg,#600020 0%,#aa1050 45%,#600020 100%)',
+      primary:'#FFFFFF', secondary:'#FFB3C8', glow:'rgba(255,255,255,0.6)',
+      unitBg:'rgba(255,255,255,0.13)', ddBg:'#5a0022', ddText:'#ffffff'
+    },
+    anim: 'hearts'
+  },
+  {
+    id: 'stpatrick', name: "St. Patrick's Day", emoji: '☘️',
+    getDate: yr => new Date(yr, 2, 17),
+    celebrate: "☘️ Happy St. Patrick's Day! 🍀\nMay the luck be with you!",
+    colors: {
+      bg: 'linear-gradient(135deg,#011801 0%,#024502 45%,#011801 100%)',
+      primary:'#FFD700', secondary:'#90EE90', glow:'rgba(255,215,0,0.52)',
+      unitBg:'rgba(0,80,0,0.55)', ddBg:'#011801', ddText:'#FFD700'
+    },
+    anim: 'shamrocks'
+  },
+  {
+    id: 'easter', name: 'Easter', emoji: '🐣',
+    getDate: yr => getEasterDate(yr),
+    celebrate: "🐣 Happy Easter! 🌸\nHope your day is egg-cellent!",
+    colors: {
+      bg: 'linear-gradient(135deg,#dda8f8 0%,#f8d0ee 45%,#faf8c0 100%)',
+      primary:'#6a1a8a', secondary:'#bb4488', glow:'rgba(120,40,160,0.52)',
+      unitBg:'rgba(255,255,255,0.32)', ddBg:'#d0a0f8', ddText:'#4a0060'
+    },
+    anim: 'eggs'
+  },
+  {
+    id: 'july4', name: 'Independence Day', emoji: '🇺🇸',
+    getDate: yr => new Date(yr, 6, 4),
+    celebrate: "🇺🇸 Happy Independence Day! 🎆\nLand of the free!",
+    colors: {
+      bg: 'linear-gradient(135deg,#02041c 0%,#0e0028 45%,#220010 100%)',
+      primary:'#FF4444', secondary:'#8899FF', glow:'rgba(255,68,68,0.65)',
+      unitBg:'rgba(255,255,255,0.06)', ddBg:'#060820', ddText:'#FF4444'
+    },
+    anim: 'fireworks'
+  },
+  {
+    id: 'halloween', name: 'Halloween', emoji: '🎃',
+    getDate: yr => new Date(yr, 9, 31),
+    celebrate: "🎃 Happy Halloween! 👻\nBoo! Have a spooktacular night!",
+    colors: {
+      bg: 'linear-gradient(135deg,#0c0002 0%,#1e0a00 45%,#0a0018 100%)',
+      primary:'#FF6600', secondary:'#CC44FF', glow:'rgba(255,102,0,0.65)',
+      unitBg:'rgba(255,102,0,0.09)', ddBg:'#1a0800', ddText:'#FF6600'
+    },
+    anim: 'bats'
+  },
+  {
+    id: 'thanksgiving', name: 'Thanksgiving', emoji: '🦃',
+    getDate: yr => getThanksgiving(yr),
+    celebrate: "🦃 Happy Thanksgiving! 🍂\nGrateful for everything!",
+    colors: {
+      bg: 'linear-gradient(135deg,#280e00 0%,#482000 45%,#280e00 100%)',
+      primary:'#F4A820', secondary:'#CC6600', glow:'rgba(244,168,32,0.6)',
+      unitBg:'rgba(244,168,32,0.09)', ddBg:'#280e00', ddText:'#F4A820'
+    },
+    anim: 'leaves'
+  },
+  {
+    id: 'christmas', name: 'Christmas', emoji: '🎄',
+    getDate: yr => new Date(yr, 11, 25),
+    celebrate: "🎄 Merry Christmas! 🎁\nWishing you joy and warmth!",
+    colors: {
+      bg: 'linear-gradient(135deg,#041404 0%,#0c280c 45%,#041404 100%)',
+      primary:'#FF3333', secondary:'#FFFFFF', glow:'rgba(255,51,51,0.6)',
+      unitBg:'rgba(255,255,255,0.09)', ddBg:'#041404', ddText:'#FF3333'
+    },
+    anim: 'snow'
+  }
+];
+
+/* =========================================================
+   DATE UTILITIES
+   ========================================================= */
+
+function todayMidnight() {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+}
+
+function nextOccurrence(holiday) {
+  const today = todayMidnight();
+  const yr = today.getFullYear();
+  let d = holiday.getDate(yr);
+  const dMid = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (dMid < today) d = holiday.getDate(yr + 1);
+  return d;
+}
+
+function isToday(d) {
+  const t = todayMidnight();
+  return d.getFullYear() === t.getFullYear() &&
+         d.getMonth()    === t.getMonth()    &&
+         d.getDate()     === t.getDate();
+}
+
+function countdown(d) {
+  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0);
+  const ms = target - Date.now();
+  if (ms <= 0) return null;
+  return {
+    days:    Math.floor(ms / 86400000),
+    hours:   Math.floor((ms % 86400000) / 3600000),
+    minutes: Math.floor((ms % 3600000)  / 60000),
+    seconds: Math.floor((ms % 60000)    / 1000)
+  };
+}
+
+function soonestHoliday() {
+  const today = todayMidnight();
+  let best = null, bestMs = Infinity;
+  for (const h of HOLIDAYS) {
+    const d = nextOccurrence(h);
+    const ms = new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today;
+    if (ms >= 0 && ms < bestMs) { bestMs = ms; best = h; }
+  }
+  return best || HOLIDAYS[0];
+}
+
+function fmtDate(d) {
+  return d.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+
+/* =========================================================
+   CANVAS SETUP
+   ========================================================= */
+
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+let W = 0, H = 0;
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  if (currentAnim) initParticles();
+}
+window.addEventListener('resize', resize);
+
+/* =========================================================
+   DRAWING PRIMITIVES
+   ========================================================= */
+
+function drawHeart(x, y, size, color, alpha) {
+  const r   = size * 0.28;
+  const top = y - size * 0.05;
+  const btm = y + size * 0.52;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle   = color;
+  ctx.beginPath();
+  // left bump
+  ctx.arc(x - r, top, r, Math.PI, 0);
+  // right bump (connects seamlessly from center top)
+  ctx.arc(x + r, top, r, Math.PI, 0);
+  // right side to bottom point
+  ctx.bezierCurveTo(x + 2*r, top + r*1.3, x + r*0.7, btm - r*0.4, x, btm);
+  // left side back to start
+  ctx.bezierCurveTo(x - r*0.7, btm - r*0.4, x - 2*r, top + r*1.3, x - 2*r, top);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawShamrock(cx, cy, size, color, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle   = color;
+  const r = size * 0.36;
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * Math.PI / 3) - Math.PI / 2;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a)*r, cy + Math.sin(a)*r, r, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = size * 0.12;
+  ctx.lineCap     = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + r*0.4);
+  ctx.quadraticCurveTo(cx + size*0.18, cy + size*0.72, cx + size*0.08, cy + size*0.96);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawEgg(cx, cy, rx, ry, colors, rot, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI*2);
+  ctx.clip();
+  ctx.fillStyle = colors[0];
+  ctx.fillRect(-rx, -ry, rx*2, ry*2);
+  const sh = ry * 0.42;
+  for (let s = 0; s < 5; s++) {
+    ctx.fillStyle = colors[s % colors.length];
+    ctx.fillRect(-rx, -ry + s*sh, rx*2, sh*0.9);
+  }
+  ctx.restore();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth   = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSnowflake(cx, cy, size, rot, alpha) {
+  ctx.save();
+  ctx.globalAlpha  = alpha;
+  ctx.strokeStyle  = '#ffffff';
+  ctx.lineWidth    = Math.max(0.8, size * 0.1);
+  ctx.lineCap      = 'round';
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, -size);
+    ctx.moveTo(0, -size*0.38); ctx.lineTo( size*0.24, -size*0.62);
+    ctx.moveTo(0, -size*0.38); ctx.lineTo(-size*0.24, -size*0.62);
+    ctx.moveTo(0, -size*0.66); ctx.lineTo( size*0.18, -size*0.84);
+    ctx.moveTo(0, -size*0.66); ctx.lineTo(-size*0.18, -size*0.84);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawBat(cx, cy, size, flapAmt, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle   = '#1a0820';
+  ctx.translate(cx, cy);
+  // body
+  ctx.beginPath();
+  ctx.ellipse(0, 0, size*0.17, size*0.11, 0, 0, Math.PI*2);
+  ctx.fill();
+  // wings (symmetric — no need to flip)
+  const wy = flapAmt * size * 0.32;
+  [-1, 1].forEach(side => {
+    ctx.beginPath();
+    ctx.moveTo(side*size*0.14, 0);
+    ctx.bezierCurveTo(side*size*0.34, -size*0.28+wy, side*size*0.72, -size*0.1+wy, side*size, wy*0.5);
+    ctx.bezierCurveTo(side*size*0.68, wy*0.5+size*0.11, side*size*0.34, size*0.05, side*size*0.14, size*0.08);
+    ctx.closePath();
+    ctx.fill();
+    // eye
+    ctx.fillStyle = '#FF6600';
+    ctx.beginPath();
+    ctx.arc(side*size*0.067, -size*0.02, size*0.033, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#1a0820';
+  });
+  ctx.restore();
+}
+
+function drawLeaf(cx, cy, size, color, rot, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.bezierCurveTo( size*0.62, -size*0.72,  size*0.62, size*0.18, 0, size*0.42);
+  ctx.bezierCurveTo(-size*0.62,  size*0.18, -size*0.62, -size*0.72, 0, -size);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth   = size*0.07;
+  ctx.beginPath();
+  ctx.moveTo(0, -size*0.82); ctx.lineTo(0, size*0.32);
+  ctx.stroke();
+  // side veins
+  ctx.lineWidth = size*0.04;
+  for (let v = -0.5; v <= 0.5; v += 0.25) {
+    const vy = v * size * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(0, vy);
+    ctx.lineTo((v < 0 ? -1 : 1) * size*0.35, vy + size*0.25);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* =========================================================
+   PARTICLE SYSTEMS
+   ========================================================= */
+
+const SYSTEMS = {
+
+  confetti: {
+    colors: ['#FFD700','#FFA500','#FFE55C','#FFB700','#FFF6A0','#ffffff'],
+    init() {
+      return Array.from({length:170}, () => ({
+        x: Math.random()*W, y: Math.random()*H - H,
+        vx: (Math.random()-0.5)*2.6, vy: 1+Math.random()*2.6,
+        sz: 5+Math.random()*14,
+        col: this.colors[Math.floor(Math.random()*this.colors.length)],
+        rot: Math.random()*Math.PI*2, rotV: (Math.random()-0.5)*0.18,
+        wob: Math.random()*Math.PI*2, wobV: 0.03+Math.random()*0.04,
+        al: 0.5+Math.random()*0.5, rect: Math.random()<0.6
+      }));
+    },
+    step(p) {
+      p.x += p.vx + Math.sin(p.wob)*0.9; p.y += p.vy;
+      p.rot += p.rotV; p.wob += p.wobV;
+      if (p.y > H+20) { p.y = -20; p.x = Math.random()*W; }
+    },
+    draw(p) {
+      ctx.save();
+      ctx.globalAlpha = p.al; ctx.fillStyle = p.col;
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      if (p.rect) ctx.fillRect(-p.sz/2, -p.sz/4, p.sz, p.sz/2);
+      else { ctx.beginPath(); ctx.arc(0,0,p.sz/2,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
+    }
+  },
+
+  hearts: {
+    colors: ['#FF1461','#FF69B4','#FFB3C8','#FFFFFF','#FF4488','#FF8FAB'],
+    init() {
+      return Array.from({length:38}, () => ({
+        x: Math.random()*W, y: H + Math.random()*H*0.55,
+        vy: -(0.55+Math.random()*1.5),
+        sz: 14+Math.random()*38,
+        col: this.colors[Math.floor(Math.random()*this.colors.length)],
+        al: 0.32+Math.random()*0.52,
+        wob: Math.random()*Math.PI*2, wobV: 0.018+Math.random()*0.03
+      }));
+    },
+    step(p) {
+      p.x += Math.sin(p.wob)*0.75; p.y += p.vy; p.wob += p.wobV;
+      if (p.y < -p.sz*3) { p.y = H+p.sz; p.x = Math.random()*W; }
+    },
+    draw(p) { drawHeart(p.x, p.y, p.sz, p.col, p.al); }
+  },
+
+  shamrocks: {
+    colors: ['#00AA00','#00CC33','#33BB33','#009900','#44CC44','#00BB22'],
+    init() {
+      return Array.from({length:55}, () => ({
+        x: Math.random()*W, y: Math.random()*H - H,
+        vx: (Math.random()-0.5)*1.6, vy: 0.55+Math.random()*2,
+        sz: 16+Math.random()*34,
+        col: this.colors[Math.floor(Math.random()*this.colors.length)],
+        al: 0.32+Math.random()*0.5,
+        rot: Math.random()*Math.PI*2, rotV: (Math.random()-0.5)*0.04
+      }));
+    },
+    step(p) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.rotV;
+      if (p.y > H+p.sz*2) { p.y = -p.sz*2; p.x = Math.random()*W; }
+    },
+    draw(p) {
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      drawShamrock(0,0,p.sz,p.col,p.al);
+      ctx.restore();
+    }
+  },
+
+  eggs: {
+    palettes: [
+      ['#FF9EC4','#FFF0A0','#AADDFF'],
+      ['#B8D8FF','#FFD8F8','#D8FFB8'],
+      ['#FFE4A8','#FFA8D0','#A8CCFF'],
+      ['#E0B8FF','#FFE0B8','#B8FFE0'],
+      ['#FFB8D0','#D0FFB8','#B8D0FF']
+    ],
+    init() {
+      return Array.from({length:30}, () => {
+        const pal = this.palettes[Math.floor(Math.random()*this.palettes.length)];
+        return {
+          x: Math.random()*W, y: H + Math.random()*H*0.55,
+          vy: -(0.32+Math.random()*0.95),
+          rx: 16+Math.random()*22, ry: 22+Math.random()*32,
+          cols: pal, al: 0.44+Math.random()*0.46,
+          rot: (Math.random()-0.5)*0.55, rotV: (Math.random()-0.5)*0.012,
+          wob: Math.random()*Math.PI*2, wobV: 0.014+Math.random()*0.02
+        };
+      });
+    },
+    step(p) {
+      p.x += Math.sin(p.wob)*0.4; p.y += p.vy;
+      p.rot += p.rotV; p.wob += p.wobV;
+      if (p.y < -p.ry*3) { p.y = H+p.ry; p.x = Math.random()*W; }
+    },
+    draw(p) { drawEgg(p.x,p.y,p.rx,p.ry,p.cols,p.rot,p.al); }
+  },
+
+  bats: {
+    init() {
+      return Array.from({length:18}, () => {
+        const goR = Math.random()<0.5;
+        return {
+          x: goR ? -(50+Math.random()*100) : W+50+Math.random()*100,
+          y: 55 + Math.random()*H*0.78,
+          vx: (1.1+Math.random()*2.6)*(goR?1:-1),
+          sz: 22+Math.random()*38,
+          al: 0.48+Math.random()*0.45,
+          wob: Math.random()*Math.PI*2, wobV: 0.03+Math.random()*0.04,
+          flap: Math.random()*Math.PI*2, flapV: 0.09+Math.random()*0.1
+        };
+      });
+    },
+    step(p) {
+      p.x += p.vx; p.y += Math.sin(p.wob)*0.9;
+      p.wob += p.wobV; p.flap += p.flapV;
+      const m = p.sz+55;
+      if (p.vx>0 && p.x>W+m) { p.x=-m; p.y=55+Math.random()*H*0.78; }
+      if (p.vx<0 && p.x<-m)  { p.x=W+m; p.y=55+Math.random()*H*0.78; }
+    },
+    draw(p) { drawBat(p.x,p.y,p.sz,Math.sin(p.flap),p.al); }
+  },
+
+  leaves: {
+    colors: ['#CC5500','#DD7700','#EE9900','#AA3300','#BB6600','#FFAA00','#993300','#FF7700'],
+    init() {
+      return Array.from({length:75}, () => ({
+        x: Math.random()*W, y: Math.random()*H - H,
+        vx: (Math.random()-0.5)*2.6, vy: 0.55+Math.random()*2,
+        sz: 11+Math.random()*24,
+        col: this.colors[Math.floor(Math.random()*this.colors.length)],
+        al: 0.44+Math.random()*0.46,
+        rot: Math.random()*Math.PI*2, rotV: (Math.random()-0.5)*0.06,
+        wob: Math.random()*Math.PI*2, wobV: 0.022+Math.random()*0.033
+      }));
+    },
+    step(p) {
+      p.x += p.vx + Math.sin(p.wob)*1.3; p.y += p.vy;
+      p.rot += p.rotV; p.wob += p.wobV;
+      if (p.y > H+p.sz*2) { p.y=-p.sz*2; p.x=Math.random()*W; }
+    },
+    draw(p) { drawLeaf(p.x,p.y,p.sz,p.col,p.rot,p.al); }
+  },
+
+  snow: {
+    init() {
+      return Array.from({length:115}, () => ({
+        x: Math.random()*W, y: Math.random()*H,
+        vy: 0.28+Math.random()*1.6,
+        sz: 5+Math.random()*20,
+        al: 0.28+Math.random()*0.62,
+        rot: Math.random()*Math.PI*2, rotV: (Math.random()-0.5)*0.022,
+        wob: Math.random()*Math.PI*2, wobV: 0.01+Math.random()*0.02
+      }));
+    },
+    step(p) {
+      p.x += Math.sin(p.wob)*0.55; p.y += p.vy;
+      p.rot += p.rotV; p.wob += p.wobV;
+      if (p.y > H+p.sz*2) { p.y=-p.sz*2; p.x=Math.random()*W; }
+    },
+    draw(p) { drawSnowflake(p.x,p.y,p.sz,p.rot,p.al); }
+  }
+};
+
+/* =========================================================
+   FIREWORKS SYSTEM
+   ========================================================= */
+
+let rockets = [], sparks = [], rocketTimer = 0;
+
+function launchRocket() {
+  rockets.push({
+    x: W*0.12 + Math.random()*W*0.76,
+    y: H,
+    vy: -(9+Math.random()*9),
+    targetY: H*0.08 + Math.random()*H*0.48,
+    trail: []
+  });
+}
+
+function burst(x, y) {
+  const n = 65+Math.floor(Math.random()*60);
+  const h1 = Math.random()*360, h2 = (h1+120+Math.random()*120)%360;
+  for (let i = 0; i < n; i++) {
+    const a = (i/n)*Math.PI*2 + (Math.random()-0.5)*0.25;
+    const spd = 1.4+Math.random()*5.5;
+    const white = Math.random()<0.12;
+    sparks.push({
+      x, y,
+      vx: Math.cos(a)*spd, vy: Math.sin(a)*spd,
+      life: 1, decay: 0.011+Math.random()*0.017,
+      col: white ? '#FFFFFF' : `hsl(${Math.random()<0.5?h1:h2},100%,${56+Math.random()*28}%)`,
+      sz: 1.4+Math.random()*2.6
+    });
+  }
+}
+
+function stepFireworks() {
+  ctx.clearRect(0,0,W,H);
+
+  if (++rocketTimer >= 80) {
+    launchRocket();
+    if (Math.random()<0.35) launchRocket();
+    rocketTimer = 0;
+  }
+
+  rockets = rockets.filter(r => {
+    r.trail.push({x:r.x, y:r.y});
+    if (r.trail.length>9) r.trail.shift();
+    r.y += r.vy; r.vy += 0.18;
+    if (r.y <= r.targetY) { burst(r.x,r.y); return false; }
+    r.trail.forEach((pt,i) => {
+      ctx.beginPath(); ctx.arc(pt.x,pt.y,(i/r.trail.length)*2.4,0,Math.PI*2);
+      ctx.globalAlpha = (i/r.trail.length)*0.72; ctx.fillStyle='#FFCC44'; ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    ctx.beginPath(); ctx.arc(r.x,r.y,2.5,0,Math.PI*2);
+    ctx.fillStyle='#FFFFFF'; ctx.fill();
+    return true;
+  });
+
+  sparks = sparks.filter(s => {
+    s.x+=s.vx; s.y+=s.vy; s.vy+=0.09; s.vx*=0.979; s.life-=s.decay;
+    if (s.life<=0) return false;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.sz*s.life,0,Math.PI*2);
+    ctx.globalAlpha=s.life*0.92; ctx.fillStyle=s.col; ctx.fill();
+    return true;
+  });
+  ctx.globalAlpha=1;
+}
+
+/* =========================================================
+   ANIMATION LOOP
+   ========================================================= */
+
+let particles   = [];
+let currentAnim = '';
+let rafId       = null;
+let flickerT    = 0;
+
+function initParticles() {
+  particles = [];
+  rockets = []; sparks = []; rocketTimer = 0;
+  if (currentAnim !== 'fireworks' && SYSTEMS[currentAnim])
+    particles = SYSTEMS[currentAnim].init();
+}
+
+function frame() {
+  ctx.clearRect(0,0,W,H);
+  const sys = SYSTEMS[currentAnim];
+  if (currentAnim === 'fireworks') {
+    stepFireworks();
+  } else if (currentAnim === 'bats') {
+    // Spooky flicker overlay
+    flickerT += 0.07;
+    const fl = Math.sin(flickerT*7.4)*0.038 + Math.sin(flickerT*13.3)*0.022;
+    if (fl > 0.048) {
+      ctx.fillStyle = `rgba(255,78,0,${fl*0.28})`; ctx.fillRect(0,0,W,H);
+    }
+    for (const p of particles) { sys.step(p); sys.draw(p); }
+  } else if (sys) {
+    for (const p of particles) { sys.step(p); sys.draw(p); }
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+function startAnim(type) {
+  if (rafId) cancelAnimationFrame(rafId);
+  currentAnim = type;
+  initParticles();
+  frame();
+}
+
+/* =========================================================
+   THEME & UI
+   ========================================================= */
+
+let activeId     = null;
+let tickInterval = null;
+
+function applyTheme(colors) {
+  const r = document.documentElement;
+  r.style.setProperty('--primary',   colors.primary);
+  r.style.setProperty('--secondary', colors.secondary);
+  r.style.setProperty('--glow',      colors.glow);
+  r.style.setProperty('--unit-bg',   colors.unitBg);
+  r.style.setProperty('--dd-bg',     colors.ddBg);
+  r.style.setProperty('--dd-text',   colors.ddText);
+  document.body.style.background = colors.bg;
+}
+
+function tick(holiday) {
+  const d   = nextOccurrence(holiday);
+  const cdEl  = document.getElementById('countdownDisplay');
+  const celEl = document.getElementById('celebrationDisplay');
+  const dateEl = document.getElementById('holidayDate');
+
+  if (isToday(d)) {
+    cdEl.style.display  = 'none';
+    celEl.style.display = 'block';
+    document.getElementById('celebrationText').innerHTML =
+      holiday.celebrate.replace('\n','<br>');
+    dateEl.textContent = 'Today! 🎉';
+  } else {
+    cdEl.style.display  = 'block';
+    celEl.style.display = 'none';
+    const t = countdown(d);
+    if (t) {
+      const p = n => String(n).padStart(2,'0');
+      document.getElementById('days').textContent    = p(t.days);
+      document.getElementById('hours').textContent   = p(t.hours);
+      document.getElementById('minutes').textContent = p(t.minutes);
+      document.getElementById('seconds').textContent = p(t.seconds);
+    }
+    dateEl.textContent = fmtDate(d);
+  }
+}
+
+function selectHoliday(id, animated) {
+  const holiday = HOLIDAYS.find(h => h.id === id);
+  if (!holiday || id === activeId) return;
+  activeId = id;
+
+  const wrapper = document.getElementById('pageWrapper');
+  document.getElementById('holidaySelect').value = id;
+
+  function apply() {
+    applyTheme(holiday.colors);
+    document.getElementById('emoji').textContent       = holiday.emoji;
+    document.getElementById('holidayName').textContent = holiday.name;
+    if (tickInterval) clearInterval(tickInterval);
+    tick(holiday);
+    tickInterval = setInterval(() => tick(holiday), 1000);
+    startAnim(holiday.anim);
+  }
+
+  if (animated) {
+    wrapper.classList.add('fading');
+    setTimeout(() => {
+      apply();
+      // force reflow then fade in
+      void wrapper.offsetHeight;
+      wrapper.classList.remove('fading');
+    }, 420);
+  } else {
+    apply();
+  }
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+
+(function init() {
+  resize(); // set canvas size first
+
+  const sel = document.getElementById('holidaySelect');
+  HOLIDAYS.forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h.id;
+    opt.textContent = `${h.emoji} ${h.name}`;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', e => selectHoliday(e.target.value, true));
+
+  selectHoliday(soonestHoliday().id, false);
+})();
+</script>
+</body>
+</html>
